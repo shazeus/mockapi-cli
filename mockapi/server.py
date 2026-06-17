@@ -26,7 +26,7 @@ def _request_context(path_params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_response(route: dict[str, Any], path_params: dict[str, Any]) -> Response:
-    latency_ms = int(route.get("latency_ms") or 0)
+    latency_ms = int(route.get("latency_ms", 0))
     if latency_ms > 0:
         time.sleep(latency_ms / 1000)
 
@@ -55,6 +55,8 @@ def create_app(spec: dict[str, Any]) -> Flask:
 
     app = Flask(__name__)
     app.config["MOCKAPI_SPEC"] = spec
+    base_path = str(spec.get("base_path") or "/")
+    spec_latency_ms = int(spec.get("latency_ms", 0))
 
     if spec.get("cors", True):
         @app.after_request
@@ -83,14 +85,23 @@ def create_app(spec: dict[str, Any]) -> Flask:
         )
 
     for index, route in enumerate(spec.get("routes", []), start=1):
-        rule = route_to_flask(route["path"])
+        route_path = str(route["path"])
+        if base_path == "/":
+            full_path = route_path
+        elif route_path == "/":
+            full_path = base_path
+        else:
+            full_path = f"{base_path.rstrip('/')}/{route_path.lstrip('/')}"
+        rule = route_to_flask(full_path)
         method = route["method"].upper()
 
         def view_factory(current_route: dict[str, Any]):
             def view(**path_params: Any) -> Response:
                 if request.method == "OPTIONS":
                     return make_response("", 204)
-                return _build_response(current_route, path_params)
+                effective_route = dict(current_route)
+                effective_route.setdefault("latency_ms", spec_latency_ms)
+                return _build_response(effective_route, path_params)
 
             return view
 
@@ -102,4 +113,3 @@ def create_app(spec: dict[str, Any]) -> Flask:
         )
 
     return app
-

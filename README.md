@@ -112,7 +112,8 @@ routes:
 
 Supported placeholder sources include Faker fields (`{{ name }}`, `{{ email }}`, `{{ city }}`), generated values (`{{ uuid }}`, `{{ int }}`, `{{ bool }}`), request body fields (`{{ body.name }}`), query parameters (`{{ query.page }}`), headers (`{{ headers.Authorization }}`), and route parameters (`{{ path.id }}`).
 
+Use `base_path` to mount every route under a shared prefix such as `/api`, and `latency_ms` to apply a default response delay unless a route overrides it.
+
 ## License
 
 MIT License. See [LICENSE](LICENSE).
-
